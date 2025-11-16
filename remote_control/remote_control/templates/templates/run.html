@@ -6,86 +6,363 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="save" content="history">
-    <link rel = "Shortcut Icon" href="{% static 'favicon.ico' %} ">
-    <!-- load MUI -->
-    <link href="//cdn.muicss.com/mui-0.6.9/css/mui.min.css" rel="stylesheet" type="text/css" />
-    <script src="//cdn.muicss.com/mui-0.6.9/js/mui.min.js"></script>
-    <script type="text/javascript">
-      function keydown_event(key){
-        var a=key
-      }
-      function keyup_event(key){
-        var a=key
-      }
-    </script>
+    <link rel="Shortcut Icon" href="{% static 'favicon.ico' %}">
+    <title>PiCar-V Control</title>
+
     <style type="text/css">
-      html {
-        height: 100%;
-        width:  100%;
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: linear-gradient(135deg, #0093E9 0%, #80D0C7 100%);
+        color: #fff;
+        height: 100vh;
         overflow: hidden;
       }
-      body {
-        height: 100%;
-        width:  100%;
+
+      /* Header */
+      .header {
+        background: rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.3);
       }
-      #div_appbar {
-        width:  100%;
+
+      .header h1 {
+        font-size: 1.5rem;
+        font-weight: 600;
       }
+
+      .header-controls {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+      }
+
+      /* Main Container */
+      .container {
+        display: grid;
+        grid-template-columns: 1fr 350px;
+        height: calc(100vh - 70px);
+        gap: 1rem;
+        padding: 1rem;
+      }
+
+      /* Video Section */
+      .video-section {
+        position: relative;
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      }
+
       #div_streamer {
-        background: url(http://{{ host }}:8765/mjpg) no-repeat center center;
-        background-size: auto 90%;
-        width:  100%;
-        height:  100%;
-        position:relative;
+        width: 100%;
+        height: 100%;
+        background: none;
+        background-size: contain;
+        position: relative;
       }
+
       #video_webrtc {
-        display: none;
+        display: block;
         width: 100%;
         height: 100%;
         object-fit: contain;
       }
-      #stream_toggle {
+
+      .stream-overlay {
         position: absolute;
-        top: 10px;
-        right: 10px;
-        z-index: 1000;
+        top: 1rem;
+        right: 1rem;
+        display: flex;
+        gap: 0.5rem;
+        z-index: 100;
       }
-      #div_control {
-        width:  100%;
-        position: absolute;
-        bottom: 0;
+
+      /* Control Panel */
+      .control-panel {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        padding: 1.5rem;
+        overflow-y: auto;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.4);
       }
-      #button_opacity {
-        opacity: 0.4;
+
+      .control-section {
+        margin-bottom: 2rem;
+      }
+
+      .control-section h3 {
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 1rem;
+        opacity: 0.7;
+        font-weight: 600;
+      }
+
+      /* Buttons */
+      .btn {
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.2s;
+        backdrop-filter: blur(10px);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #0093E9 0%, #00A8E8 100%);
+        border: none;
+      }
+
+      .btn-success {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        border: none;
+      }
+
+      .btn-small {
+        padding: 0.5rem 1rem;
+        font-size: 0.75rem;
+      }
+
+      /* Speed Control */
+      .speed-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0.5rem;
+      }
+
+      .speed-btn {
+        aspect-ratio: 1;
+        padding: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+
+      .speed-btn:hover {
+        transform: scale(1.1);
+      }
+
+      /* Direction Controls */
+      .direction-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        max-width: 200px;
+        margin: 0 auto;
+      }
+
+      .direction-btn {
+        aspect-ratio: 1;
+        font-size: 1.5rem;
+        padding: 0;
+      }
+
+      .direction-btn:nth-child(1) { grid-column: 2; }
+      .direction-btn:nth-child(2) { grid-column: 1; grid-row: 2; }
+      .direction-btn:nth-child(3) { grid-column: 2; grid-row: 2; }
+      .direction-btn:nth-child(4) { grid-column: 3; grid-row: 2; }
+      .direction-btn:nth-child(5) { grid-column: 2; grid-row: 3; }
+
+      /* Camera Controls */
+      .camera-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        max-width: 200px;
+        margin: 0 auto;
+      }
+
+      .camera-btn {
+        aspect-ratio: 1;
+        font-size: 1.25rem;
+        padding: 0;
+      }
+
+      .camera-btn:nth-child(1) { grid-column: 2; }
+      .camera-btn:nth-child(2) { grid-column: 1; grid-row: 2; }
+      .camera-btn:nth-child(3) { grid-column: 3; grid-row: 2; }
+      .camera-btn:nth-child(4) { grid-column: 2; grid-row: 3; }
+
+      /* Keyboard Hint */
+      .keyboard-hint {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+        font-size: 0.75rem;
+        line-height: 1.6;
+      }
+
+      .keyboard-hint kbd {
+        background: rgba(0, 0, 0, 0.3);
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-family: monospace;
+        margin: 0 0.2rem;
+      }
+
+      /* Status Indicator */
+      .status-indicator {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #38ef7d;
+        margin-right: 0.5rem;
+        animation: pulse 2s infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+
+      /* Responsive */
+      @media (max-width: 1024px) {
+        .container {
+          grid-template-columns: 1fr;
+          grid-template-rows: 1fr auto;
+        }
+
+        .control-panel {
+          max-height: 40vh;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .header {
+          padding: 0.75rem 1rem;
+        }
+
+        .header h1 {
+          font-size: 1.125rem;
+        }
+
+        .container {
+          padding: 0.5rem;
+          gap: 0.5rem;
+        }
       }
     </style>
   </head>
 
-  <body class="mui--no-user-select" onkeydown="keydown_event(0)" onkeyup="keyup_event(0)">
-    <div id="div_appbar">
-      <div class="mui--z2 mui-appbar mui-container-fluid mui--bg-primary-dark mui--appbar-min-height mui--appbar-line-height">
-        <div class="mui-row">
-          <div class="mui-col-xs-1 mui-col-sm-1", align="right">
-            <form class="mui-form" action="/" method="get" id="back">
-              <button class="mui-btn mui-btn--flat mui-btn--small" form="back" style="background-color:#000000;background-color:rgba(0,0,0,0)"><img src="{% static "back_unpressed.png" %}"></button>
-            </form>
-          </div>
-          <div class="mui-col-xs-10 mui-col-md-10 mui--text-headline", align="center">
-            <div class="mui--appbar-height mui--appbar-line-height">
-              PiCar-V
-            </div>
-          </div>
-          <div class="mui-col-xs-1 mui-col-sm-1", align="left">
-            <form class="mui-form" action="/cali/" method="get" id="settings">
-              <button class="mui-btn mui-btn--flat mui-btn--small" form="settings" style="background-color:#000000;background-color:rgba(0,0,0,0)"><img src="{% static "settings_unpressed.png" %}"></button>
-            </form>
+  <body>
+    <!-- Header -->
+    <div class="header">
+      <h1>
+        <span class="status-indicator"></span>
+        PiCar-V Remote Control
+      </h1>
+      <div class="header-controls">
+        <button class="btn btn-small" onclick="window.location.href='/cali/'">Calibrate</button>
+        <button class="btn btn-small" onclick="window.location.href='/'">Back</button>
+      </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+      <!-- Video Section -->
+      <div class="video-section">
+        <div id="div_streamer">
+          <video id="video_webrtc" autoplay playsinline muted controls></video>
+          <div class="stream-overlay">
+            {% if stream_mode == 'webrtc' %}
+            <button class="btn btn-primary btn-small" onclick="switchToMJPEG()">Switch to MJPEG</button>
+            <select class="btn btn-small" id="resolution_select" onchange="changeResolution()">
+              <option value="160x120">160x120</option>
+              <option value="320x240" selected>320x240</option>
+              <option value="640x480">640x480</option>
+            </select>
+            {% else %}
+            <a href="/run/?stream=webrtc" class="btn btn-primary btn-small">Switch to WebRTC</a>
+            <select class="btn btn-small" id="mjpeg_resolution_select" onchange="changeMJPEGResolution()">
+              <option value="160x120">160x120</option>
+              <option value="320x240" selected>320x240</option>
+              <option value="640x480">640x480</option>
+            </select>
+            {% endif %}
+            <button class="btn btn-small" onclick="toggleFullscreen()">Fullscreen</button>
           </div>
         </div>
       </div>
-      <br>
+
+      <!-- Control Panel -->
+      <div class="control-panel">
+        <!-- Speed Control -->
+        <div class="control-section">
+          <h3>Speed Control</h3>
+          <div class="speed-grid">
+            <button class="btn speed-btn" onmousedown="set_speed('40')">1</button>
+            <button class="btn speed-btn" onmousedown="set_speed('55')">2</button>
+            <button class="btn speed-btn" onmousedown="set_speed('70')">3</button>
+            <button class="btn speed-btn" onmousedown="set_speed('85')">4</button>
+            <button class="btn speed-btn" onmousedown="set_speed('100')">5</button>
+          </div>
+        </div>
+
+        <!-- Car Direction -->
+        <div class="control-section">
+          <h3>Car Controls (Arrow Keys)</h3>
+          <div class="direction-grid">
+            <button class="btn direction-btn" ontouchstart="run_action('forward')" ontouchend="stop()">▲</button>
+            <button class="btn direction-btn" ontouchstart="run_action('fwleft')" ontouchend="run_action('fwstraight')">◄</button>
+            <button class="btn btn-success direction-btn" ontouchstart="stop()">■</button>
+            <button class="btn direction-btn" ontouchstart="run_action('fwright')" ontouchend="run_action('fwstraight')">►</button>
+            <button class="btn direction-btn" ontouchstart="run_action('backward')" ontouchend="stop()">▼</button>
+          </div>
+        </div>
+
+        <!-- Camera Control -->
+        <div class="control-section">
+          <h3>Camera Controls (WASD)</h3>
+          <div class="camera-grid">
+            <button class="btn camera-btn" ontouchstart="run_action('camup')" ontouchend="run_action('camready')">△</button>
+            <button class="btn camera-btn" ontouchstart="run_action('camleft')" ontouchend="run_action('camready')">◁</button>
+            <button class="btn camera-btn" ontouchstart="run_action('camright')" ontouchend="run_action('camready')">▷</button>
+            <button class="btn camera-btn" ontouchstart="run_action('camdown')" ontouchend="run_action('camready')">▽</button>
+          </div>
+        </div>
+
+        <!-- Keyboard Hints -->
+        <div class="keyboard-hint">
+          <strong>Keyboard Shortcuts:</strong><br>
+          <kbd>↑↓←→</kbd> Car movement<br>
+          <kbd>W A S D</kbd> Camera control<br>
+          <kbd>1-5</kbd> Speed levels
+        </div>
+      </div>
     </div>
+
     <script type="text/javascript">
+      // Initialize
       run_action('setup');
       run_action('bwready');
       run_action('fwready');
@@ -93,133 +370,122 @@
       var allowed = true;
 
       function run_action(value){
-        var xmlHttp  = new XMLHttpRequest();
-        var protocol  = window.location.protocol;
-        var host      = window.location.host;
-        var pathname  = window.location.pathname;
+        var xmlHttp = new XMLHttpRequest();
+        var protocol = window.location.protocol;
+        var host = window.location.host;
+        var pathname = window.location.pathname;
         url = protocol + "//" + host + pathname + "?action" + "=" + value;
-        //document.getElementById("debug").innerHTML=url;
-        xmlHttp.open( "GET", url, false );
-        xmlHttp.send( null );
+        xmlHttp.open("GET", url, false);
+        xmlHttp.send(null);
         return xmlHttp.responseText;
       }
-      function set_speed(value){
-        var xmlHttp  = new XMLHttpRequest();
-        var protocol  = window.location.protocol;
-        var host      = window.location.host;
-        var pathname  = window.location.pathname;
-        url = protocol + "//" + host + pathname + "?speed" + "=" + value;
-        //document.getElementById("debug").innerHTML=url;
-        xmlHttp.open( "GET", url, false );
-        xmlHttp.send( null );
-        return xmlHttp.responseText;
-      }
-      function keydown_event(key){
-        if (event.repeat != undefined) {
-          allowed = !event.repeat;
-        }
-        if (!allowed) return;
-        allowed = false;
 
-        var keyCode;
-        if (key == 0){
-          if(window.event) {
-            keyCode = event.keyCode;
-          }
-          else if(event.which) {
-            keyCode = event.which;
-          }
+      function set_speed(value){
+        var xmlHttp = new XMLHttpRequest();
+        var protocol = window.location.protocol;
+        var host = window.location.host;
+        var pathname = window.location.pathname;
+        url = protocol + "//" + host + pathname + "?speed" + "=" + value;
+        xmlHttp.open("GET", url, false);
+        xmlHttp.send(null);
+        return xmlHttp.responseText;
+      }
+
+      function stop(){
+        run_action('stop')
+        run_action('fwstraight')
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen();
         }
+      }
+
+      // Keyboard Controls
+      document.addEventListener('keydown', function(event) {
+        if (event.repeat) return;
+
+        var keyCode = event.keyCode;
 
         // Arrow keys for car control
         if (keyCode == 38) { // Up arrow
-          run_action('forward')
+          event.preventDefault();
+          run_action('backward');
           return;
         }
         if (keyCode == 40) { // Down arrow
-          run_action('backward')
+          event.preventDefault();
+          run_action('forward');
           return;
         }
         if (keyCode == 37) { // Left arrow
-          run_action('fwleft')
+          event.preventDefault();
+          run_action('fwleft');
           return;
         }
         if (keyCode == 39) { // Right arrow
-          run_action('fwright')
+          event.preventDefault();
+          run_action('fwright');
           return;
         }
 
-        // Convert to character for letter keys
         var keychar = String.fromCharCode(keyCode);
 
         switch(keychar){
           // WASD for camera control
           case 'W':
           case 'w':
-            run_action('camup')
+            run_action('camup');
             break;
           case 'S':
           case 's':
-            run_action('camdown')
+            run_action('camdown');
             break;
           case 'A':
           case 'a':
-            run_action('camleft')
+            run_action('camleft');
             break;
           case 'D':
           case 'd':
-            run_action('camright')
+            run_action('camright');
             break;
           // 1-5 for speed control
           case '1':
-            set_speed('40')
+            set_speed('40');
             break;
           case '2':
-            set_speed('55')
+            set_speed('55');
             break;
           case '3':
-            set_speed('70')
+            set_speed('70');
             break;
           case "4":
-            set_speed('85')
+            set_speed('85');
             break;
           case '5':
-            set_speed('100')
+            set_speed('100');
             break;
         }
-      }
-      function keyup_event(key){
-        allowed = true;
+      });
 
-        var keyCode;
-        if (key == 0){
-          if(window.event) {
-            keyCode = event.keyCode;
-          }
-          else if(event.which) {
-            keyCode = event.which;
-          }
-        }
+      document.addEventListener('keyup', function(event) {
+        var keyCode = event.keyCode;
 
         // Arrow keys for car control - release actions
-        if (keyCode == 38) { // Up arrow
-          run_action('stop')
+        if (keyCode == 38 || keyCode == 40) { // Up/Down arrow
+          event.preventDefault();
+          run_action('stop');
           return;
         }
-        if (keyCode == 40) { // Down arrow
-          run_action('stop')
-          return;
-        }
-        if (keyCode == 37) { // Left arrow
-          run_action('fwstraight')
-          return;
-        }
-        if (keyCode == 39) { // Right arrow
-          run_action('fwstraight')
+        if (keyCode == 37 || keyCode == 39) { // Left/Right arrow
+          event.preventDefault();
+          run_action('fwstraight');
           return;
         }
 
-        // Convert to character for letter keys
         var keychar = String.fromCharCode(keyCode);
 
         switch(keychar){
@@ -232,77 +498,180 @@
           case 'a':
           case 'D':
           case 'd':
-            run_action('camready')
+            run_action('camready');
             break;
         }
-      }
-      function forward_left(){
-        run_action('forward')
-        run_action('fwleft')
-      }
-      function forward_right(){
-        run_action('forward')
-        run_action('fwright')
-      }
-      function backward_left(){
-        run_action('backward')
-        run_action('fwleft')
-      }
-      function backward_right(){
-        run_action('backward')
-        run_action('fwright')
-      }
-      function camup_left(){
-        run_action('camup')
-        run_action('camleft')
-      }
-      function camup_right(){
-        run_action('camup')
-        run_action('camright')
-      }
-      function camdown_left(){
-        run_action('camdown')
-        run_action('camleft')
-      }
-      function camdown_right(){
-        run_action('camdown')
-        run_action('camright')
-      }
-      function stop(){
-        run_action('stop')
-        run_action('fwstraight')
+      });
+
+      // ============= WebRTC Stream Management =============
+      let streamMode = 'webrtc'; // Start with WebRTC by default
+      let peerConnection = null;
+      let currentResolution = '320x240';
+      let currentMJPEGResolution = '320x240';
+
+      async function switchToMJPEG() {
+        console.log('Stopping WebRTC before switching to MJPEG...');
+        // Stop WebRTC and release camera
+        await stopWebRTC();
+        await fetch('/webrtc/stop/', { method: 'POST' });
+        console.log('WebRTC stopped, navigating to MJPEG...');
+        // Wait a moment for camera to be released
+        await new Promise(resolve => setTimeout(resolve, 500));
+        // Navigate to MJPEG mode
+        window.location.href = '/run/?stream=mjpeg';
       }
 
-      function toggle(targetid){
-        if (document.getElementById){
-          target=document.getElementById(targetid);
-            if (target.style.display=="block"){
-              target.style.display="none";
-            } else {
-              target.style.display="block";
-            }
+      async function changeResolution() {
+        const select = document.getElementById('resolution_select');
+        const newResolution = select.value;
+
+        if (newResolution === currentResolution) {
+          return; // No change
+        }
+
+        console.log('Changing resolution to:', newResolution);
+        currentResolution = newResolution;
+
+        // Only restart if WebRTC is active
+        if (streamMode === 'webrtc') {
+          // Restart WebRTC with new resolution
+          console.log('Stopping WebRTC connection...');
+          await stopWebRTC();
+
+          console.log('Stopping camera and closing peer connections...');
+          await fetch('/webrtc/stop/', { method: 'POST' });
+
+          console.log('Starting camera with new resolution...');
+          const startResp = await fetch('/webrtc/start/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ resolution: newResolution })
+          });
+          const startData = await startResp.json();
+          if (startData.success) {
+            console.log('Establishing new WebRTC connection...');
+            await startWebRTC();
+            console.log('WebRTC restarted with resolution:', newResolution);
+          } else {
+            console.error('Failed to start camera with new resolution');
+          }
         }
       }
 
-      // ============= WebRTC Stream Management =============
-      let streamMode = 'mjpeg'; // 'mjpeg' or 'webrtc'
-      let peerConnection = null;
+      async function changeMJPEGResolution() {
+        const select = document.getElementById('mjpeg_resolution_select');
+        const newResolution = select.value;
+
+        if (newResolution === currentMJPEGResolution) {
+          return; // No change
+        }
+
+        console.log('Changing MJPEG resolution to:', newResolution);
+
+        // For MJPEG, we need to reload the page because Vilib uses multiprocessing
+        // Store the resolution preference in localStorage
+        localStorage.setItem('mjpeg_resolution', newResolution);
+
+        // Reload with MJPEG mode and let the page start with new resolution
+        window.location.href = '/run/?stream=mjpeg&resolution=' + newResolution;
+      }
+
+      // Auto-start based on stream mode from server
+      const serverStreamMode = '{{ stream_mode }}';
+
+      window.addEventListener('DOMContentLoaded', async function() {
+        const videoElement = document.getElementById('video_webrtc');
+        const streamerDiv = document.getElementById('div_streamer');
+
+        if (serverStreamMode === 'webrtc') {
+          // Start WebRTC mode
+          try {
+            const startResp = await fetch('/webrtc/start/', { method: 'POST' });
+            const startData = await startResp.json();
+            if (!startData.success) {
+              throw new Error('Failed to start WebRTC camera');
+            }
+
+            await startWebRTC();
+            streamerDiv.style.background = 'none';
+            videoElement.style.display = 'block';
+            streamMode = 'webrtc';
+            console.log('WebRTC started successfully');
+          } catch (error) {
+            console.error('Failed to auto-start WebRTC:', error);
+            videoElement.style.display = 'none';
+            streamMode = 'error';
+            alert('WebRTC failed to start.');
+          }
+        } else if (serverStreamMode === 'mjpeg') {
+          // Start MJPEG mode
+          streamerDiv.style.background = 'url(http://{{ host }}:8765/mjpg) no-repeat center center';
+          streamerDiv.style.backgroundSize = 'contain';
+          videoElement.style.display = 'none';
+          streamMode = 'mjpeg';
+          console.log('MJPEG mode active');
+        }
+      });
 
       async function toggleStreamMode() {
         const toggleBtn = document.getElementById('stream_toggle');
         const videoElement = document.getElementById('video_webrtc');
         const streamerDiv = document.getElementById('div_streamer');
 
-        if (streamMode === 'mjpeg') {
-          // Switch to WebRTC
+        if (streamMode === 'webrtc' || streamMode === 'error') {
+          // Switching FROM WebRTC TO MJPEG
           toggleBtn.textContent = 'Switching...';
           toggleBtn.disabled = true;
 
           try {
+            // Stop WebRTC
+            await stopWebRTC();
+
+            // Release camera from WebRTC
+            await fetch('/webrtc/stop/', { method: 'POST' });
+            console.log('Camera released for MJPEG');
+
+            // Start MJPEG server
+            const mjpegResp = await fetch('/mjpeg/start/', { method: 'POST' });
+            const mjpegData = await mjpegResp.json();
+            if (!mjpegData.success) {
+              throw new Error('Failed to start MJPEG server');
+            }
+            console.log('MJPEG server started');
+
+            // Wait a moment for Flask to initialize
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // Show MJPEG
+            streamerDiv.style.background = 'url(http://{{ host }}:8765/mjpg) no-repeat center center';
+            streamerDiv.style.backgroundSize = 'contain';
+            videoElement.style.display = 'none';
+            streamMode = 'mjpeg';
+            toggleBtn.textContent = 'Switch to WebRTC';
+          } catch (error) {
+            console.error('Failed to switch to MJPEG:', error);
+            alert('Failed to start MJPEG: ' + error.message);
+          } finally {
+            toggleBtn.disabled = false;
+          }
+        } else {
+          // Switching FROM MJPEG TO WebRTC
+          toggleBtn.textContent = 'Switching...';
+          toggleBtn.disabled = true;
+
+          try {
+            // Start WebRTC camera (grabs camera from MJPEG)
+            const startResp = await fetch('/webrtc/start/', { method: 'POST' });
+            const startData = await startResp.json();
+            if (!startData.success) {
+              throw new Error('Failed to start WebRTC camera');
+            }
+
+            console.log('Camera started for WebRTC');
+
+            // Establish WebRTC connection
             await startWebRTC();
-            // Hide MJPEG background
             streamerDiv.style.background = 'none';
-            // Show WebRTC video
             videoElement.style.display = 'block';
             streamMode = 'webrtc';
             toggleBtn.textContent = 'Switch to MJPEG';
@@ -312,60 +681,101 @@
           } finally {
             toggleBtn.disabled = false;
           }
-        } else {
-          // Switch to MJPEG
-          stopWebRTC();
-          // Show MJPEG background
-          streamerDiv.style.background = 'url(http://{{ host }}:8765/mjpg) no-repeat center center';
-          streamerDiv.style.backgroundSize = 'auto 90%';
-          // Hide WebRTC video
-          videoElement.style.display = 'none';
-          streamMode = 'mjpeg';
-          toggleBtn.textContent = 'Switch to WebRTC';
         }
       }
 
       async function startWebRTC() {
-        // Create peer connection
+        console.log('Starting WebRTC connection...');
+
+        // Use STUN server to help discover public/network IP addresses
         peerConnection = new RTCPeerConnection({
           iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' }
-          ]
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ],
+          iceCandidatePoolSize: 10
         });
 
-        // Handle incoming tracks
         peerConnection.ontrack = (event) => {
-          console.log('Received remote track');
+          console.log('Received remote track:', event.streams.length, 'stream(s)');
+          console.log('Track kind:', event.track.kind, 'readyState:', event.track.readyState);
           const videoElement = document.getElementById('video_webrtc');
-          videoElement.srcObject = event.streams[0];
+          if (event.streams && event.streams[0]) {
+            videoElement.srcObject = event.streams[0];
+            console.log('Video stream attached to video element');
+
+            // Monitor video element events
+            videoElement.onloadedmetadata = () => {
+              console.log('Video metadata loaded. Dimensions:', videoElement.videoWidth, 'x', videoElement.videoHeight);
+            };
+            videoElement.onplay = () => {
+              console.log('Video started playing');
+            };
+            videoElement.onerror = (e) => {
+              console.error('Video element error:', e);
+            };
+
+            // Try to play
+            videoElement.play().catch(e => console.error('Play failed:', e));
+          }
         };
 
-        // Handle ICE connection state
+        peerConnection.onconnectionstatechange = () => {
+          console.log('Connection state:', peerConnection.connectionState);
+          if (peerConnection.connectionState === 'connected') {
+            console.log('WebRTC peer connection established successfully!');
+          } else if (peerConnection.connectionState === 'failed') {
+            console.error('WebRTC peer connection failed');
+          }
+        };
+
         peerConnection.oniceconnectionstatechange = () => {
           console.log('ICE connection state:', peerConnection.iceConnectionState);
+          if (peerConnection.iceConnectionState === 'failed') {
+            console.error('WebRTC ICE connection failed');
+          } else if (peerConnection.iceConnectionState === 'disconnected') {
+            console.warn('WebRTC ICE connection disconnected');
+          } else if (peerConnection.iceConnectionState === 'connected') {
+            console.log('WebRTC ICE connection established!');
+          }
         };
 
-        // Add transceiver to receive video
+        peerConnection.onicegatheringstatechange = () => {
+          console.log('ICE gathering state:', peerConnection.iceGatheringState);
+        };
+
+        peerConnection.onicecandidate = (event) => {
+          if (event.candidate) {
+            console.log('Local ICE candidate:', event.candidate.candidate);
+          } else {
+            console.log('All local ICE candidates gathered');
+          }
+        };
+
         peerConnection.addTransceiver('video', { direction: 'recvonly' });
+        console.log('Added video transceiver (recvonly)');
 
-        // Create offer
         const offer = await peerConnection.createOffer();
+        console.log('Created offer');
         await peerConnection.setLocalDescription(offer);
+        console.log('Set local description');
 
-        // Wait for ICE gathering to complete
+        console.log('Waiting for ICE gathering to complete...');
         await new Promise((resolve) => {
           if (peerConnection.iceGatheringState === 'complete') {
             resolve();
           } else {
-            peerConnection.onicegatheringstatechange = () => {
+            const checkGathering = () => {
+              console.log('ICE gathering state changed to:', peerConnection.iceGatheringState);
               if (peerConnection.iceGatheringState === 'complete') {
                 resolve();
               }
             };
+            peerConnection.onicegatheringstatechange = checkGathering;
           }
         });
+        console.log('ICE gathering complete, sending offer to server');
 
-        // Send offer to server
         const response = await fetch('/webrtc/offer/', {
           method: 'POST',
           headers: {
@@ -380,23 +790,30 @@
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { error: `Server error: ${response.status} ${response.statusText}` };
+          }
           throw new Error(errorData.error || 'Server error');
         }
 
         const data = await response.json();
+        console.log('Received answer from server');
 
-        // Set remote description (answer from server)
         await peerConnection.setRemoteDescription(
           new RTCSessionDescription(data.answer)
         );
-
-        console.log('WebRTC connection established');
+        console.log('Set remote description, WebRTC negotiation complete');
       }
 
-      function stopWebRTC() {
+      async function stopWebRTC() {
         if (peerConnection) {
           peerConnection.close();
+          // Wait for connection to fully close and ICE to clean up
+          // Must be at least as long as backend's close_all_connections delay
+          await new Promise(resolve => setTimeout(resolve, 1500));
           peerConnection = null;
         }
         const videoElement = document.getElementById('video_webrtc');
@@ -406,84 +823,9 @@
         }
       }
 
-      // Cleanup on page unload
       window.addEventListener('beforeunload', () => {
         stopWebRTC();
       });
     </script>
-    <div class="mui-container-fluid-height mui-container-fluid-line-height", id="div_streamer">
-      <button class="mui-btn mui-btn--primary mui-btn--small" id="stream_toggle" onclick="toggleStreamMode()">
-        Switch to WebRTC
-      </button>
-      <video id="video_webrtc" autoplay playsinline></video>
-      <div id="div_control">
-        <div class="mui-row">
-          <button class="mui-btn mui--text-subhead" disabled>Speed:</button>
-          <button class="mui-btn mui-btn--primary mui-btn--fab" onmousedown="set_speed('40')" id="button_opacity">1</button>
-          <button class="mui-btn mui-btn--primary mui-btn--fab" onmousedown="set_speed('55')" id="button_opacity">2</button>
-          <button class="mui-btn mui-btn--primary mui-btn--fab" onmousedown="set_speed('70')" id="button_opacity">3</button>
-          <button class="mui-btn mui-btn--primary mui-btn--fab" onmousedown="set_speed('85')" id="button_opacity">4</button>
-          <button class="mui-btn mui-btn--primary mui-btn--fab" onmousedown="set_speed('100')" id="button_opacity">5</button>
-          <button class="mui-btn mui-btn--primary" onmousedown="toggle('div_appbar')" id="button_opacity">Fullscreen</button>
-        </div>
-        <!-- Control Panel-->
-        <!--Forward, Camera up button  ◤◥-->
-        <div class="mui-row">
-          <div class="mui-col-xs-2 mui-col-sm-2", align="right">
-            <button class="mui-btn mui-btn--primary" ontouchstart="forward_left()"ontouchend="stop()" id="button_opacity">◤</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="center">
-            <button class="mui-btn mui-btn--primary" ontouchstart="run_action('forward')" ontouchend="stop()" id="button_opacity">▲</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="left">
-            <button class="mui-btn mui-btn--primary" ontouchstart="forward_right()"ontouchend="stop()" id="button_opacity">◥</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="right">
-            <button class="mui-btn mui-btn--primary" ontouchstart="camup_left()"ontouchend="run_action('camready')" id="button_opacity">◸</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="center">
-            <button class="mui-btn mui-btn--primary" ontouchstart="run_action('camup')" ontouchend="run_action('camready')" id="button_opacity">△</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="left">
-            <button class="mui-btn mui-btn--primary" ontouchstart="camup_right()" ontouchend="run_action('camready')" id="button_opacity">◹</button>
-          </div>
-        </div>
-        <!--Camera Left, Right button-->
-        <div class="mui-row">
-          <div class="mui-col-xs-2 mui-col-sm-2 mui-col-sm-offset-6 mui-col-xs-offset-6", align="right">
-            <button class="mui-btn mui-btn--primary" ontouchstart="run_action('camleft')" ontouchend="run_action('camready')" id="button_opacity">◁</button>
-          </div>
-          <!--
-          <div class="mui-col-xs-2 mui-col-sm-2", align="center">
-            <button class="mui-btn mui-btn--primary" ontouchstart="run_action('camready')" ontouchend="run_action('camready')">□</button>
-          </div>
-          -->
-          <div class="mui-col-xs-2 mui-col-sm-2 mui-col-sm-offset-2 mui-col-xs-offset-2", align="left">
-            <button class="mui-btn mui-btn--primary" ontouchstart="run_action('camright')" ontouchend="run_action('camready')" id="button_opacity">▷</button>
-          </div>
-        </div>
-        <!--Backward button-->
-        <div class="mui-row">
-          <div class="mui-col-xs-2 mui-col-sm-2", align="right">
-              <button class="mui-btn mui-btn--primary" ontouchstart="backward_left()" ontouchend="stop()" id="button_opacity">◣</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="center">
-              <button class="mui-btn mui-btn--primary" ontouchstart="run_action('backward')" ontouchend="stop()" id="button_opacity">▼</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="left">
-              <button class="mui-btn mui-btn--primary" ontouchstart="backward_right()" ontouchend="stop()" id="button_opacity">◢</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="right">
-              <button class="mui-btn mui-btn--primary" ontouchstart="camdown_left()" ontouchend="run_action('camready')" id="button_opacity">◺</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="center">
-              <button class="mui-btn mui-btn--primary" ontouchstart="run_action('camdown')" ontouchend="run_action('camready')" id="button_opacity">▽</button>
-          </div>
-          <div class="mui-col-xs-2 mui-col-sm-2", align="left">
-              <button class="mui-btn mui-btn--primary" ontouchstart="camdown_right()" ontouchend="run_action('camready')" id="button_opacity">◿</button>
-          </div>
-        </div>
-      </div>
-    </div>
   </body>
 </html>

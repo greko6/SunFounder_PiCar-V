@@ -2,6 +2,10 @@
 SunFounder Smart Video Car Kit V2.0
 
 ### Latest Updates (2025-11-16):
+- **Dynamic Resolution Switching** - Change video resolution (160x120/320x240/640x480) on-the-fly for both WebRTC and MJPEG modes
+- **WebRTC Stability Improvements** - Fixed ICE candidate conflicts during resolution changes with proper connection cleanup
+- **Modern UI Redesign** - Beautiful gradient-based interface with responsive controls and fullscreen support
+- **Enhanced Camera Management** - Proper camera release/restart sequence for seamless resolution transitions
 - **Django 4.2 Compatibility** - Updated from Django 2.0 to support Python 3.13
 - **WebRTC Streaming** - Added low-latency WebRTC streaming alongside MJPEG (toggle between modes)
 - **USB Webcam Support** - Auto-detection for USB webcams, Pi Camera Module, or legacy cameras

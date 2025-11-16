@@ -34,8 +34,9 @@ def setup():
 	cam.ready()
 	bw.ready()
 	fw.ready()
-	
-	Vilib.camera_start()
+
+	# Don't auto-start Vilib camera - let WebRTC grab it first
+	# Vilib.camera_start()
 
 	SPEED = 60
 	bw_status = 0
@@ -63,6 +64,26 @@ def home(request):
 
 def run(request):
 	global SPEED, bw_status
+
+	# Check stream mode from URL parameter
+	stream_mode = request.GET.get('stream', 'webrtc')  # default to webrtc
+
+	# If webrtc mode, ensure MJPEG is stopped and start webrtc camera
+	if stream_mode == 'webrtc':
+		# Make sure WebRTC camera can grab the camera
+		from .driver import webrtc_stream
+		# Camera will be started when WebRTC connection is made
+		print(f"[Django] Run page loaded in WebRTC mode")
+	elif stream_mode == 'mjpeg':
+		# Start MJPEG server with resolution from URL or default
+		from .picar_v_video_stream import Vilib
+		resolution = request.GET.get('resolution', '320x240')
+		print(f"[Django] Run page loaded in MJPEG mode, starting Vilib at {resolution}...")
+		try:
+			Vilib.camera_start(resolution=resolution)
+		except Exception as e:
+			print(f"[Django] Error starting Vilib: {e}")
+
 	debug = ''
 	if 'action' in request.GET:
 		action = request.GET['action']
@@ -121,7 +142,7 @@ def run(request):
 		debug = "speed =", speed
 	#host = stream.get_host().decode('utf-8').split(' ')[0]
 	host = get_ip()
-	return render(request, "run.html", {'host': host})
+	return render(request, "run.html", {'host': host, 'stream_mode': stream_mode})
 
 def cali(request):
 	if 'action' in request.GET:
@@ -181,6 +202,122 @@ def connection_test(request):
 	return HttpResponse('OK')
 
 @csrf_exempt
+def webrtc_start(request):
+	"""
+	Start WebRTC camera (stops MJPEG)
+	"""
+	if request.method != 'POST':
+		return JsonResponse({'error': 'POST required'}, status=405)
+
+	try:
+		from .driver import webrtc_stream
+		import json
+
+		# Parse resolution if provided
+		resolution = '320x240'  # default
+		try:
+			data = json.loads(request.body) if request.body else {}
+			resolution = data.get('resolution', '320x240')
+		except:
+			pass
+
+		print(f"[Django] Starting WebRTC camera at {resolution}...")
+		success = webrtc_stream.manager.start_camera(resolution)
+		print(f"[Django] WebRTC camera start result: {success}")
+		return JsonResponse({'success': success})
+	except Exception as e:
+		import traceback
+		print(f"[Django] Error starting WebRTC camera: {e}")
+		traceback.print_exc()
+		return JsonResponse({'error': str(e)}, status=500)
+
+@csrf_exempt
+def webrtc_stop(request):
+	"""
+	Stop WebRTC camera and close all peer connections
+	"""
+	if request.method != 'POST':
+		return JsonResponse({'error': 'POST required'}, status=405)
+
+	try:
+		from .driver import webrtc_stream
+		import asyncio
+
+		# Close all peer connections first
+		print("[Django] Closing all WebRTC peer connections...")
+		asyncio.run(webrtc_stream.manager.close_all_connections())
+
+		# Then stop the camera
+		webrtc_stream.manager.stop_camera()
+		print("[Django] WebRTC stopped successfully")
+		return JsonResponse({'success': True})
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+@csrf_exempt
+def mjpeg_start(request):
+	"""
+	Start MJPEG Flask server (after WebRTC releases camera)
+	"""
+	if request.method != 'POST':
+		return JsonResponse({'error': 'POST required'}, status=405)
+
+	try:
+		from .picar_v_video_stream import Vilib
+		import subprocess
+		import os
+		import json
+
+		# Parse resolution if provided
+		resolution = '320x240'  # default
+		try:
+			data = json.loads(request.body) if request.body else {}
+			resolution = data.get('resolution', '320x240')
+		except:
+			pass
+
+		print(f"[Django] Starting MJPEG Flask server at {resolution}...")
+
+		# Check if already running
+		try:
+			import requests
+			resp = requests.get('http://localhost:8765/mjpg', timeout=1, stream=True)
+			print("[Django] MJPEG server already running")
+			return JsonResponse({'success': True, 'already_running': True})
+		except:
+			pass
+
+		# Start Vilib camera (includes Flask server)
+		print(f"[Django] Calling Vilib.camera_start(resolution={resolution})...")
+		Vilib.camera_start(resolution=resolution)
+
+		# Wait for processes to start
+		import time
+		time.sleep(2)
+
+		# Check if Flask process is running
+		import subprocess
+		ps_output = subprocess.run(['ps', 'aux'], capture_output=True, text=True)
+		flask_running = 'picar_v_video_stream' in ps_output.stdout or 'Flask' in ps_output.stdout
+		print(f"[Django] Flask process running: {flask_running}")
+
+		# Verify it's responding
+		try:
+			import requests
+			resp = requests.get('http://localhost:8765/mjpg', timeout=3, stream=True)
+			print("[Django] MJPEG server verified running")
+			return JsonResponse({'success': True})
+		except Exception as verify_error:
+			print(f"[Django] MJPEG server not responding: {verify_error}")
+			print(f"[Django] Check if port 8765 is accessible")
+			return JsonResponse({'error': 'MJPEG server started but not responding', 'details': str(verify_error)}, status=500)
+	except Exception as e:
+		import traceback
+		print(f"[Django] Error starting MJPEG: {e}")
+		traceback.print_exc()
+		return JsonResponse({'error': str(e)}, status=500)
+
+@csrf_exempt
 def webrtc_offer(request):
 	"""
 	Handle WebRTC offer from client
@@ -190,6 +327,7 @@ def webrtc_offer(request):
 
 	try:
 		from .driver import webrtc_stream
+		import threading
 
 		data = json.loads(request.body)
 		offer = data.get('offer')
@@ -197,13 +335,31 @@ def webrtc_offer(request):
 		if not offer:
 			return JsonResponse({'error': 'Missing offer'}, status=400)
 
-		# Run async handler in sync context
-		loop = asyncio.new_event_loop()
-		asyncio.set_event_loop(loop)
-		answer = loop.run_until_complete(
-			webrtc_stream.manager.handle_offer(offer)
+		# Get or create a persistent event loop for WebRTC
+		# Don't close the loop - peer connections need to stay alive!
+		try:
+			loop = asyncio.get_event_loop()
+			if loop.is_closed():
+				raise RuntimeError("Loop is closed")
+		except RuntimeError:
+			loop = asyncio.new_event_loop()
+			asyncio.set_event_loop(loop)
+
+			# Start the loop in a background thread if not already running
+			def run_loop():
+				asyncio.set_event_loop(loop)
+				loop.run_forever()
+
+			if not loop.is_running():
+				thread = threading.Thread(target=run_loop, daemon=True)
+				thread.start()
+
+		# Schedule the async handler
+		future = asyncio.run_coroutine_threadsafe(
+			webrtc_stream.manager.handle_offer(offer),
+			loop
 		)
-		loop.close()
+		answer = future.result(timeout=10)
 
 		return JsonResponse({'answer': answer})
 

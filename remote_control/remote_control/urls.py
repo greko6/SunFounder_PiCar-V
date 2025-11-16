@@ -24,4 +24,7 @@ urlpatterns = [
     re_path(r'^cali/$', views.cali),
     re_path(r'^connection_test/$', views.connection_test),
     re_path(r'^webrtc/offer/$', views.webrtc_offer),
+    re_path(r'^webrtc/start/$', views.webrtc_start),
+    re_path(r'^webrtc/stop/$', views.webrtc_stop),
+    re_path(r'^mjpeg/start/$', views.mjpeg_start),
 ]
