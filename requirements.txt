@@ -1,0 +1,25 @@
+# SunFounder PiCar-V Base Requirements
+# Install with: pip install -r requirements.txt
+
+# Web Framework
+Django==2.0
+
+# NOTE: The following are installed via apt-get (see install_dependencies script):
+# - python3-smbus (I2C communication)
+# - python3-opencv (Computer vision)
+# - git
+
+# PiCar Module (installed from GitHub)
+# Manual installation required:
+# git clone --recursive https://github.com/sunfounder/SunFounder_PiCar.git
+# cd SunFounder_PiCar
+# sudo python3 setup.py install
+
+# System dependencies (install via apt-get):
+# sudo apt-get install -y python3-smbus python3-opencv git
+
+# Hardware Interface
+# smbus is installed via apt-get as python3-smbus
+
+# Optional: WebRTC Streaming (for low-latency video)
+# See requirements-webrtc.txt for WebRTC dependencies

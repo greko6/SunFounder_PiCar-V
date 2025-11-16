@@ -1,6 +1,17 @@
 ## SunFounder Smart Video Car Kit for Raspberry Pi
 SunFounder Smart Video Car Kit V2.0
 
+### Latest Updates (2025-11-16):
+- **Django 4.2 Compatibility** - Updated from Django 2.0 to support Python 3.13
+- **WebRTC Streaming** - Added low-latency WebRTC streaming alongside MJPEG (toggle between modes)
+- **USB Webcam Support** - Auto-detection for USB webcams, Pi Camera Module, or legacy cameras
+- **Improved Keyboard Controls** - Arrow keys (car), WASD (camera), 1-5 (speed)
+- **V3.0 Branch Support** - All updates compatible with V3.0 branch (port 8765)
+
+See [WEBRTC_SETUP.md](WEBRTC_SETUP.md) for WebRTC installation guide.
+
+---
+
 Quick Links:
 
  * [About this kit](#about_this_kit)

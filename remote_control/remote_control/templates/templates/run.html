@@ -33,11 +33,23 @@
         width:  100%;
       }
       #div_streamer {
-        background: url(http://{{ host }}:8765/mjpg) no-repeat center center; 
+        background: url(http://{{ host }}:8765/mjpg) no-repeat center center;
         background-size: auto 90%;
         width:  100%;
         height:  100%;
         position:relative;
+      }
+      #video_webrtc {
+        display: none;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      #stream_toggle {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1000;
       }
       #div_control {
         width:  100%;
@@ -108,44 +120,57 @@
         }
         if (!allowed) return;
         allowed = false;
+
+        var keyCode;
         if (key == 0){
-          var x;
-          if(window.event) { // IE8 以及更早版本
-            x=event.keyCode;
+          if(window.event) {
+            keyCode = event.keyCode;
           }
-          else if(event.which) {// IE9/Firefox/Chrome/Opera/Safari
-            x=event.which;
+          else if(event.which) {
+            keyCode = event.which;
           }
-          var keychar=String.fromCharCode(x);
         }
-        else{
-          keychar = key
+
+        // Arrow keys for car control
+        if (keyCode == 38) { // Up arrow
+          run_action('forward')
+          return;
         }
+        if (keyCode == 40) { // Down arrow
+          run_action('backward')
+          return;
+        }
+        if (keyCode == 37) { // Left arrow
+          run_action('fwleft')
+          return;
+        }
+        if (keyCode == 39) { // Right arrow
+          run_action('fwright')
+          return;
+        }
+
+        // Convert to character for letter keys
+        var keychar = String.fromCharCode(keyCode);
+
         switch(keychar){
+          // WASD for camera control
           case 'W':
-            run_action('forward')
-            break;
-          case 'S':
-            run_action('backward')
-            break;
-          case 'A':
-            run_action('fwleft')
-            break;
-          case 'D':
-            run_action('fwright')
-            break;
-          case '&':
+          case 'w':
             run_action('camup')
             break;
-          case '(':
+          case 'S':
+          case 's':
             run_action('camdown')
             break;
-          case "'":
-            run_action('camright')
-            break;
-          case '%':
+          case 'A':
+          case 'a':
             run_action('camleft')
             break;
+          case 'D':
+          case 'd':
+            run_action('camright')
+            break;
+          // 1-5 for speed control
           case '1':
             set_speed('40')
             break;
@@ -165,42 +190,48 @@
       }
       function keyup_event(key){
         allowed = true;
+
+        var keyCode;
         if (key == 0){
-          var x;
-          if(window.event) { // IE8 以及更早版本
-            x=event.keyCode;
+          if(window.event) {
+            keyCode = event.keyCode;
           }
-          else if(event.which) {// IE9/Firefox/Chrome/Opera/Safari
-            x=event.which;
+          else if(event.which) {
+            keyCode = event.which;
           }
-          var keychar=String.fromCharCode(x);
         }
-        else{
-          keychar = key
+
+        // Arrow keys for car control - release actions
+        if (keyCode == 38) { // Up arrow
+          run_action('stop')
+          return;
         }
+        if (keyCode == 40) { // Down arrow
+          run_action('stop')
+          return;
+        }
+        if (keyCode == 37) { // Left arrow
+          run_action('fwstraight')
+          return;
+        }
+        if (keyCode == 39) { // Right arrow
+          run_action('fwstraight')
+          return;
+        }
+
+        // Convert to character for letter keys
+        var keychar = String.fromCharCode(keyCode);
+
         switch(keychar){
+          // WASD for camera control - return to center
           case 'W':
-            run_action('stop')
-            break;
+          case 'w':
           case 'S':
-            run_action('stop')
-            break;
+          case 's':
           case 'A':
-            run_action('fwstraight')
-            break;
+          case 'a':
           case 'D':
-            run_action('fwstraight')
-            break;
-          case '&':
-            run_action('camready')
-            break;
-          case '(':
-            run_action('camready')
-            break;
-          case "'":
-            run_action('camready')
-            break;
-          case '%':
+          case 'd':
             run_action('camready')
             break;
         }
@@ -252,8 +283,139 @@
             }
         }
       }
+
+      // ============= WebRTC Stream Management =============
+      let streamMode = 'mjpeg'; // 'mjpeg' or 'webrtc'
+      let peerConnection = null;
+
+      async function toggleStreamMode() {
+        const toggleBtn = document.getElementById('stream_toggle');
+        const videoElement = document.getElementById('video_webrtc');
+        const streamerDiv = document.getElementById('div_streamer');
+
+        if (streamMode === 'mjpeg') {
+          // Switch to WebRTC
+          toggleBtn.textContent = 'Switching...';
+          toggleBtn.disabled = true;
+
+          try {
+            await startWebRTC();
+            // Hide MJPEG background
+            streamerDiv.style.background = 'none';
+            // Show WebRTC video
+            videoElement.style.display = 'block';
+            streamMode = 'webrtc';
+            toggleBtn.textContent = 'Switch to MJPEG';
+          } catch (error) {
+            console.error('Failed to start WebRTC:', error);
+            alert('WebRTC failed: ' + error.message + '. Staying on MJPEG.');
+          } finally {
+            toggleBtn.disabled = false;
+          }
+        } else {
+          // Switch to MJPEG
+          stopWebRTC();
+          // Show MJPEG background
+          streamerDiv.style.background = 'url(http://{{ host }}:8765/mjpg) no-repeat center center';
+          streamerDiv.style.backgroundSize = 'auto 90%';
+          // Hide WebRTC video
+          videoElement.style.display = 'none';
+          streamMode = 'mjpeg';
+          toggleBtn.textContent = 'Switch to WebRTC';
+        }
+      }
+
+      async function startWebRTC() {
+        // Create peer connection
+        peerConnection = new RTCPeerConnection({
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' }
+          ]
+        });
+
+        // Handle incoming tracks
+        peerConnection.ontrack = (event) => {
+          console.log('Received remote track');
+          const videoElement = document.getElementById('video_webrtc');
+          videoElement.srcObject = event.streams[0];
+        };
+
+        // Handle ICE connection state
+        peerConnection.oniceconnectionstatechange = () => {
+          console.log('ICE connection state:', peerConnection.iceConnectionState);
+        };
+
+        // Add transceiver to receive video
+        peerConnection.addTransceiver('video', { direction: 'recvonly' });
+
+        // Create offer
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+
+        // Wait for ICE gathering to complete
+        await new Promise((resolve) => {
+          if (peerConnection.iceGatheringState === 'complete') {
+            resolve();
+          } else {
+            peerConnection.onicegatheringstatechange = () => {
+              if (peerConnection.iceGatheringState === 'complete') {
+                resolve();
+              }
+            };
+          }
+        });
+
+        // Send offer to server
+        const response = await fetch('/webrtc/offer/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            offer: {
+              sdp: peerConnection.localDescription.sdp,
+              type: peerConnection.localDescription.type
+            }
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Server error');
+        }
+
+        const data = await response.json();
+
+        // Set remote description (answer from server)
+        await peerConnection.setRemoteDescription(
+          new RTCSessionDescription(data.answer)
+        );
+
+        console.log('WebRTC connection established');
+      }
+
+      function stopWebRTC() {
+        if (peerConnection) {
+          peerConnection.close();
+          peerConnection = null;
+        }
+        const videoElement = document.getElementById('video_webrtc');
+        if (videoElement.srcObject) {
+          videoElement.srcObject.getTracks().forEach(track => track.stop());
+          videoElement.srcObject = null;
+        }
+      }
+
+      // Cleanup on page unload
+      window.addEventListener('beforeunload', () => {
+        stopWebRTC();
+      });
     </script>
     <div class="mui-container-fluid-height mui-container-fluid-line-height", id="div_streamer">
+      <button class="mui-btn mui-btn--primary mui-btn--small" id="stream_toggle" onclick="toggleStreamMode()">
+        Switch to WebRTC
+      </button>
+      <video id="video_webrtc" autoplay playsinline></video>
       <div id="div_control">
         <div class="mui-row">
           <button class="mui-btn mui--text-subhead" disabled>Speed:</button>

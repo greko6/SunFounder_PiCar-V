@@ -1,0 +1,21 @@
+# WebRTC Streaming Dependencies
+# Install with: pip install -r requirements-webrtc.txt
+
+# Core WebRTC library
+aiortc>=1.6.0
+
+# Video processing
+av>=10.0.0
+
+# Async support
+aiohttp>=3.9.0
+
+# Camera support (choose based on your setup)
+# Option 1: For USB Webcam (most common, works with V3.0)
+opencv-python>=4.8.0
+
+# Option 2: For Raspberry Pi Camera Module v2/v3 (newer Pi models)
+# picamera2>=0.3.0  # Requires libcamera (sudo apt install python3-picamera2)
+
+# Option 3: For legacy Raspberry Pi Camera (older Pi models)
+# picamera>=1.13  # Uncomment if using older camera module

@@ -10,11 +10,14 @@
 **********************************************************************
 '''
 
-from django.shortcuts import render_to_response
+from django.shortcuts import render
 from .driver import camera, stream
 from picar import back_wheels, front_wheels
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 import picar
+import json
+import asyncio
 
 is_setup = False
 
@@ -56,7 +59,7 @@ def get_ip():
 
 
 def home(request):
-	return render_to_response("base.html")
+	return render(request, "base.html")
 
 def run(request):
 	global SPEED, bw_status
@@ -118,7 +121,7 @@ def run(request):
 		debug = "speed =", speed
 	#host = stream.get_host().decode('utf-8').split(' ')[0]
 	host = get_ip()
-	return render_to_response("run.html", {'host': host})
+	return render(request, "run.html", {'host': host})
 
 def cali(request):
 	if 'action' in request.GET:
@@ -172,7 +175,42 @@ def cali(request):
 			bw.cali_ok()
 		else:
 			print('command error, error command "%s" received' % action)
-	return render_to_response("cali.html")
+	return render(request, "cali.html")
 
 def connection_test(request):
 	return HttpResponse('OK')
+
+@csrf_exempt
+def webrtc_offer(request):
+	"""
+	Handle WebRTC offer from client
+	"""
+	if request.method != 'POST':
+		return JsonResponse({'error': 'POST required'}, status=405)
+
+	try:
+		from .driver import webrtc_stream
+
+		data = json.loads(request.body)
+		offer = data.get('offer')
+
+		if not offer:
+			return JsonResponse({'error': 'Missing offer'}, status=400)
+
+		# Run async handler in sync context
+		loop = asyncio.new_event_loop()
+		asyncio.set_event_loop(loop)
+		answer = loop.run_until_complete(
+			webrtc_stream.manager.handle_offer(offer)
+		)
+		loop.close()
+
+		return JsonResponse({'answer': answer})
+
+	except ImportError as e:
+		return JsonResponse({
+			'error': 'WebRTC not available. Install: pip install aiortc',
+			'details': str(e)
+		}, status=500)
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
